@@ -1,0 +1,45 @@
+name: 问题反馈
+description: 报告一个 Bug
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 你看到了什么，原本期望是什么。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 选择目标窗口 …
+        2. 添加按键 …
+        3. 点开始 …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: KeyPulse 版本
+      description: 设置页底部可以看到。
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows 版本
+      placeholder: "Windows 11 24H2"
+  - type: input
+    id: target
+    attributes:
+      label: 目标程序与发送方式
+      placeholder: "记事本，后台发送"
+  - type: textarea
+    id: log
+    attributes:
+      label: 日志
+      description: 日志页的相关内容，或 %APPDATA%\KeyPulse\error.log。
+      render: text
