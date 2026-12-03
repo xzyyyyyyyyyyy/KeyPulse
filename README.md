@@ -93,9 +93,11 @@ docs/           README 用到的图片
 
 ### 发布新版本
 
-1. 在 `CHANGELOG.md` 顶部写好新版本的条目。
-2. 打标签并推送：`git tag v1.1.0 && git push origin v1.1.0`。
-3. GitHub Actions 会在 Windows 上编译，把 `KeyPulse.exe`、zip 包和校验和发布到 Releases。
+1. 在 `CHANGELOG.md` 写好新版本的条目，并把 `src/KeyPulse/KeyPulse.csproj` 里的 `<Version>` 改成同一个版本号，推送到 `main`。
+2. 在 GitHub 上新建 Release，标签填版本号（例如 `v1.1.0`），发布。
+3. GitHub Actions 会在 Windows 上编译，把 `KeyPulse.exe`、zip 包和 `SHA256SUMS.txt` 附加到这个 Release，并填入更新日志。
+
+如果要给已有的 Release 重新附加文件，在 Actions 页面手动运行 Release 工作流即可。
 
 ## 参与贡献
 

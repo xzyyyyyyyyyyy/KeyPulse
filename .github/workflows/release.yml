@@ -1,35 +1,63 @@
 name: Release
 
+# 在 GitHub 上发布一个 Release（标签写 v1.2.0 或 1.2.0 都可以）后，
+# 这个工作流会在 Windows 上编译，把 exe、zip 和校验和附加到该 Release，
+# 并用 CHANGELOG.md 里对应版本的内容作为说明。
+# 也可以在 Actions 页面手动运行：不填标签时处理最新的 Release。
 on:
-  push:
-    tags: ['v*.*.*']
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 要附加文件的 Release 标签（留空 = 最新的 Release）
+        required: false
+        default: ''
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.event.release.tag_name || github.event.inputs.tag || 'latest' }}
+  cancel-in-progress: false
+
 jobs:
-  release:
+  build-and-attach:
     runs-on: windows-latest
     steps:
+      - name: Resolve tag
+        id: tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${EVENT_TAG:-$INPUT_TAG}"
+          if [ -z "$tag" ]; then
+            tag="$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "Release tag: $tag"
+
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
 
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
 
-      - name: Read version from tag
-        id: ver
-        shell: bash
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
       - name: Build
-        run: dotnet build KeyPulse.sln -c Release -warnaserror -p:Version=${{ steps.ver.outputs.version }}
+        run: dotnet build KeyPulse.sln -c Release -warnaserror -p:Version=${{ steps.tag.outputs.version }}
 
       - name: Package
         shell: bash
         run: |
           set -euo pipefail
-          v="${{ steps.ver.outputs.version }}"
+          v="${{ steps.tag.outputs.version }}"
           mkdir -p dist/pkg
           cp src/KeyPulse/bin/Release/net48/KeyPulse.exe dist/KeyPulse.exe
           cp dist/KeyPulse.exe README.md LICENSE CHANGELOG.md dist/pkg/
@@ -40,21 +68,24 @@ jobs:
       - name: Release notes from CHANGELOG
         shell: bash
         run: |
-          v="${{ steps.ver.outputs.version }}"
+          v="${{ steps.tag.outputs.version }}"
           awk -v v="$v" '
             $0 ~ "^## \\[" v "\\]" { on = 1; next }
             on && /^## \[/ { exit }
             on && /^\[.*\]: / { exit }
             on { print }
           ' CHANGELOG.md > dist/NOTES.md
-          printf '\n---\n下载 `KeyPulse.exe` 直接运行即可（Windows 10/11，需 .NET Framework 4.8，系统已自带）。\n首次运行若被 SmartScreen 拦截，点「更多信息」→「仍要运行」。\n' >> dist/NOTES.md
+          printf '\n---\n下载 `KeyPulse.exe` 直接运行即可（Windows 10/11，需 .NET Framework 4.8，系统已自带）。\n首次运行若被 SmartScreen 拦截，点「更多信息」→「仍要运行」。可用 `SHA256SUMS.txt` 核对文件。\n' >> dist/NOTES.md
           cat dist/NOTES.md
 
-      - uses: softprops/action-gh-release@v2
+      - name: Attach files to the release
+        uses: softprops/action-gh-release@v2
         with:
-          name: KeyPulse v${{ steps.ver.outputs.version }}
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: KeyPulse v${{ steps.tag.outputs.version }}
           body_path: dist/NOTES.md
+          make_latest: true
           files: |
             dist/KeyPulse.exe
-            dist/KeyPulse-v${{ steps.ver.outputs.version }}-windows.zip
+            dist/KeyPulse-v${{ steps.tag.outputs.version }}-windows.zip
             dist/SHA256SUMS.txt

@@ -19,5 +19,5 @@
 - 多套方案自动保存，支持导入导出。
 - 白底黑字的界面，Windows 11 圆角窗口。
 
-[Unreleased]: https://github.com/xzyyyyyyyyyyy/KeyPulse/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/xzyyyyyyyyyyy/KeyPulse/releases/tag/v1.0.0
+[Unreleased]: https://github.com/xzyyyyyyyyyyy/KeyPulse/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/xzyyyyyyyyyyy/KeyPulse/releases/tag/1.0.0
